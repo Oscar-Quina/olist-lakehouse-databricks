@@ -2,7 +2,6 @@
 
 An end-to-end lakehouse on Databricks that takes the Olist e-commerce dataset from raw CSV files to analytics-ready tables, built with PySpark and Delta Lake using the Medallion architecture.
 
-> 🚧 **Work in progress** — Bronze layer done; Silver and Gold coming next.
 
 ## Architecture
 
