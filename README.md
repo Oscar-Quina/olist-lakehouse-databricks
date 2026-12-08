@@ -74,6 +74,6 @@ See [docs/decisions.md](docs/decisions.md).
 - [x] **Setup & Bronze Layer (`P1-01` – `P1-03`):** Unity Catalog setup, raw file exploration, and Bronze ingestion with row-count checks
 - [x] **Documentation (`P1-04`):** README and design decisions log update
 - [x] **Silver Layer (`P1-05` – `P1-07`):** Data cleaning, type casting, deduplication, and standardized tables
-- [ ] **Gold Layer (`P1-08` – `P1-11`):** Dimensional modeling (facts and dimensions) and analytical marts — *in progress: star schema designed ([docs/star_schema.md](docs/star_schema.md)), dimensions built*
+- [ ] **Gold Layer (`P1-08` – `P1-11`):** Dimensional modeling (facts and dimensions) and analytical marts — *in progress: star schema designed ([docs/star_schema.md](docs/star_schema.md)), dimensions and fact tables built; MERGE example pending*
 - [ ] **Quality, Orchestration & BI (`P1-12` – `P1-15`):** Automated data quality suite, Databricks Job workflow, and SQL dashboard
 - [ ] **Publish (`P1-16` – `P1-18`):** Final polish, end-to-end verification, and portfolio release
