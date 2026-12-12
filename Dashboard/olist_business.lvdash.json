@@ -1,0 +1,326 @@
+{
+  "datasets": [
+    {
+      "name": "d1cb913a",
+      "displayName": "monthly_sales_top5",
+      "queryLines": [
+        "WITH ventas AS (\r\n",
+        "  SELECT\r\n",
+        "    p.product_category_name_english AS category,\r\n",
+        "    make_date(d.year, d.month, 1) AS month,\r\n",
+        "    i.order_id,\r\n",
+        "    i.price\r\n",
+        "  FROM olist.gold.fact_order_items AS i\r\n",
+        "  JOIN olist.gold.fact_orders AS o ON o.order_id = i.order_id\r\n",
+        "  JOIN olist.gold.dim_product AS p ON p.product_key = i.product_key\r\n",
+        "  JOIN olist.gold.dim_date AS d ON d.full_date = i.purchase_date\r\n",
+        "  WHERE o.order_status NOT IN ('canceled', 'unavailable')\r\n",
+        "),\r\n",
+        "top_categorias AS (\r\n",
+        "  SELECT category\r\n",
+        "  FROM ventas\r\n",
+        "  GROUP BY category\r\n",
+        "  ORDER BY SUM(price) DESC\r\n",
+        "  LIMIT 5\r\n",
+        "),\r\n",
+        "pedidos_por_mes AS (\r\n",
+        "  SELECT\r\n",
+        "    month,\r\n",
+        "    COUNT(DISTINCT order_id) AS month_orders\r\n",
+        "  FROM ventas\r\n",
+        "  GROUP BY month\r\n",
+        ")\r\n",
+        "SELECT\r\n",
+        "  v.month,\r\n",
+        "  v.category,\r\n",
+        "  SUM(v.price) AS sales,\r\n",
+        "  COUNT(DISTINCT v.order_id) AS orders,\r\n",
+        "  ROUND(SUM(v.price) / COUNT(DISTINCT v.order_id), 2) AS avg_ticket,\r\n",
+        "  m.month_orders,\r\n",
+        "  CASE WHEN m.month_orders < 500 THEN 'Low volume' ELSE 'Normal' END AS volume\r\n",
+        "FROM ventas AS v\r\n",
+        "JOIN top_categorias AS t ON t.category = v.category\r\n",
+        "JOIN pedidos_por_mes AS m ON m.month = v.month\r\n",
+        "GROUP BY v.month, v.category, m.month_orders\r\n",
+        "ORDER BY v.month, sales DESC"
+      ]
+    },
+    {
+      "name": "8c25a5f4",
+      "displayName": "late_by_state",
+      "queryLines": [
+        "SELECT\r\n",
+        "  c.customer_state AS state,\r\n",
+        "  COUNT(*) AS delivered_orders,\r\n",
+        "  SUM(CAST(o.is_late AS INT)) AS late_orders,\r\n",
+        "  ROUND(100 * AVG(CAST(o.is_late AS INT)), 1) AS late_pct\r\n",
+        "FROM olist.gold.fact_orders AS o\r\n",
+        "JOIN olist.gold.dim_customer AS c ON c.customer_key = o.customer_key\r\n",
+        "WHERE o.is_late IS NOT NULL\r\n",
+        "GROUP BY c.customer_state\r\n",
+        "ORDER BY late_pct DESC"
+      ]
+    },
+    {
+      "name": "f4757b1b",
+      "displayName": "reviews_by_delivery",
+      "queryLines": [
+        "SELECT\r\n",
+        "  CASE WHEN is_late THEN 'Late' ELSE 'On time' END AS delivery,\r\n",
+        "  COUNT(*) AS orders_with_review,\r\n",
+        "  ROUND(AVG(review_score), 2) AS avg_review_score,\r\n",
+        "  ROUND(100 * AVG(CASE WHEN review_score <= 2 THEN 1 ELSE 0 END), 1) AS pct_low_scores\r\n",
+        "FROM olist.gold.fact_orders\r\n",
+        "WHERE is_late IS NOT NULL\r\n",
+        "  AND review_score IS NOT NULL\r\n",
+        "GROUP BY CASE WHEN is_late THEN 'Late' ELSE 'On time' END\r\n",
+        "ORDER BY delivery"
+      ]
+    },
+    {
+      "name": "6ec305b2",
+      "displayName": "late_overall",
+      "queryLines": [
+        "SELECT\r\n",
+        "  COUNT(*) AS delivered_orders,\r\n",
+        "  SUM(CAST(is_late AS INT)) AS late_orders,\r\n",
+        "  ROUND(100 * AVG(CAST(is_late AS INT)), 1) AS late_pct\r\n",
+        "FROM olist.gold.fact_orders\r\n",
+        "WHERE is_late IS NOT NULL"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "cd364738",
+      "displayName": "Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "monthly-sales-top-5-categories",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d1cb913a",
+                  "fields": [
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "monthly(month)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `month`)"
+                    },
+                    {
+                      "name": "sum(sales)",
+                      "expression": "SUM(`sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Monthly sales – top 5 categories",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(month)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(sales)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "category",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "8a90e983",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "Months before 2017 have fewer than 500 orders (\"Low volume\"): low sales there reflect few records, not a real drop. Data ends in August 2018"
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 7,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "late-deliveries-by-state-percent",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "8c25a5f4",
+                  "fields": [
+                    {
+                      "name": "state",
+                      "expression": "`state`"
+                    },
+                    {
+                      "name": "sum(late_pct)",
+                      "expression": "SUM(`late_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Late deliveries by state (%)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "state",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(late_pct)",
+                  "axis": {
+                    "title": "Late deliveries (%)"
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 12,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "late-vs-on-time",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "f4757b1b",
+                  "fields": [
+                    {
+                      "name": "delivery",
+                      "expression": "`delivery`"
+                    },
+                    {
+                      "name": "sum(avg_review_score)",
+                      "expression": "SUM(`avg_review_score`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Review score: late vs on time",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "delivery",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(avg_review_score)",
+                  "axis": {
+                    "title": "Average review score (1–5)"
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
